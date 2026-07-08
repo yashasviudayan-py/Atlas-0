@@ -68,6 +68,21 @@ def _sample_report_cache() -> dict[str, Any] | None:
     return cache if isinstance(cache, dict) else None
 
 
+async def _warm_sample_report_cache() -> None:
+    """Pre-build the sample report so the first visitor never waits on it.
+
+    With a live VLM provider the build labels every region through the model
+    and can take tens of seconds; warming it during startup hides that cost.
+    Failures are logged and swallowed — the report will simply be built on
+    first request instead.
+    """
+    try:
+        await _build_sample_report()
+        logger.info("sample_report_cache_warmed")
+    except Exception:
+        logger.exception("sample_report_warmup_failed")
+
+
 async def _build_sample_report() -> dict[str, Any]:
     """Build and cache the public sample walkthrough report."""
     cached = _sample_report_cache()

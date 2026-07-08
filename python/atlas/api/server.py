@@ -19,6 +19,7 @@ callers and tests that import internals from ``atlas.api.server``.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import time
@@ -57,6 +58,7 @@ from atlas.api.pipeline import (
     _resume_pending_upload_jobs,
     _start_upload_workers,
     _stop_upload_workers,
+    _warm_sample_report_cache,
     run_detached_upload_worker,
 )
 from atlas.api.routers import core as core_router
@@ -93,8 +95,12 @@ async def _lifespan(application: FastAPI):  # type: ignore[type-arg]
     await _start_upload_workers()
     await _resume_pending_upload_jobs()
     _refresh_operational_metrics()
+    warmup_task = asyncio.create_task(_warm_sample_report_cache())
     logger.info("world_model_agent_started_via_lifespan")
     yield
+    warmup_task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await warmup_task
     await _stop_upload_workers()
     await agent.stop()
     logger.info("world_model_agent_stopped_via_lifespan")
