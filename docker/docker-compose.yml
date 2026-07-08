@@ -13,6 +13,9 @@ x-atlas-env: &atlas-env
   ATLAS_UPLOADS_ARTIFACT_OBJECT_DIR: /data/objects
   ATLAS_UPLOADS_STRICT_STARTUP_CHECKS: ${ATLAS_UPLOADS_STRICT_STARTUP_CHECKS:-false}
   ATLAS_VLM_OLLAMA_HOST: http://ollama:11434
+  # CPU inference inside containers is slower than a dev laptop; give each
+  # region-label call headroom before falling back to heuristics.
+  ATLAS_VLM_TIMEOUT_SECONDS: ${ATLAS_VLM_TIMEOUT_SECONDS:-30}
 
 services:
   atlas-api:
@@ -34,6 +37,8 @@ services:
     depends_on:
       ollama:
         condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
     volumes:
       - atlas_data:/data
       # Shared memory file written by the Rust SLAM pipeline.
@@ -65,6 +70,8 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
     volumes:
       - atlas_data:/data
       - /tmp:/tmp
@@ -82,6 +89,19 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 5
+    restart: unless-stopped
+
+  # One-shot: make sure the vision model is present before the API and worker
+  # start, so the first upload never races a multi-GB model download.
+  ollama-init:
+    image: ollama/ollama:latest
+    entrypoint: ["ollama", "pull", "${ATLAS_VLM_MODEL_NAME:-moondream}"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
 
 volumes:
   atlas_data:
