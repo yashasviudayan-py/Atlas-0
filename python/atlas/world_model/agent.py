@@ -159,6 +159,16 @@ class WorldModelAgent:
         return self._vlm_initialized
 
     @property
+    def vlm_provider_ready(self) -> bool:
+        """``True`` when at least one VLM provider is actually reachable.
+
+        Distinct from :attr:`vlm_active`: the engine initialises in degraded
+        mode when no provider is reachable, and analysis then relies on
+        low-confidence heuristic fallbacks.
+        """
+        return bool(getattr(self._vlm, "ready_providers", None))
+
+    @property
     def risks_stale_seconds(self) -> float:
         """Seconds since the last successful assessment cycle.
 

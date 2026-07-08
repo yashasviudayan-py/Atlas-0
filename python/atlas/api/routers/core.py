@@ -75,6 +75,10 @@ async def health_check(
         for check in startup.get("checks", [])
         if str(check.get("status")) != "pass" and isinstance(check.get("detail"), str)
     ]
+    if agent.vlm_active and not getattr(agent, "vlm_provider_ready", True):
+        warnings.append(
+            "No VLM provider is reachable; analysis falls back to low-confidence heuristics."
+        )
     _refresh_operational_metrics()
     # Update Prometheus gauges on every health poll.
     object_count.set(len(objects))

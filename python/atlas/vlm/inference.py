@@ -173,6 +173,7 @@ class VLMEngine:
         self.config = config or VLMConfig()
         self._initialized = False
         self._providers: list[tuple[str, VLMProvider]] = []
+        self._ready_providers: list[str] = []
         logger.info(
             "vlm_engine_created",
             provider=self.config.provider,
@@ -189,6 +190,7 @@ class VLMEngine:
         initialization fails, so the rest of the system keeps running.
         """
         self._providers = []
+        self._ready_providers = []
         provider_names = [self.config.provider]
         if self.config.fallback_provider and self.config.fallback_provider != self.config.provider:
             provider_names.append(self.config.fallback_provider)
@@ -204,6 +206,8 @@ class VLMEngine:
                     error=str(exc),
                     note="Proceeding with degraded routing for this provider slot.",
                 )
+            else:
+                self._ready_providers.append(provider_name)
             self._providers.append((provider_name, provider))
 
         self._initialized = True
@@ -213,6 +217,11 @@ class VLMEngine:
             model=self.config.model_name,
             fallback_provider=self.config.fallback_provider,
         )
+
+    @property
+    def ready_providers(self) -> list[str]:
+        """Names of providers that initialized successfully (may be empty)."""
+        return list(self._ready_providers)
 
     async def close(self) -> None:
         """Release resources held by the active provider."""
