@@ -14,7 +14,7 @@ from typing import Any
 
 from atlas.api.overlay import CameraParams, OverlayBuilder
 from atlas.api.upload_store import UploadStore
-from atlas.utils.config import load_config
+from atlas.utils.config import get_config
 from atlas.vlm.inference import VLMConfig
 from atlas.world_model.agent import WorldModelAgent
 from atlas.world_model.query_parser import QueryParser
@@ -29,7 +29,7 @@ _FRONTEND_DIR = pathlib.Path(__file__).parents[3] / "frontend"
 # Stored in a dict to avoid `global` statements (PLW0603).
 _state: dict[str, Any] = {}
 _query_parser = QueryParser()
-_runtime_cfg = load_config()
+_runtime_cfg = get_config()
 _api_cfg = _runtime_cfg.api
 _upload_cfg = _runtime_cfg.uploads
 _evaluation_cfg = _runtime_cfg.evaluation
@@ -84,7 +84,7 @@ def _get_overlay_builder() -> OverlayBuilder:
 
 def _build_runtime_vlm_config() -> VLMConfig:
     """Build a :class:`VLMConfig` from the active Atlas runtime config."""
-    vlm = load_config().vlm
+    vlm = get_config().vlm
     return VLMConfig(
         provider=vlm.provider,
         fallback_provider=vlm.fallback_provider,

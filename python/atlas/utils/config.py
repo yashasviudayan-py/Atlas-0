@@ -499,6 +499,29 @@ def load_config(config_path: Path | None = None) -> AtlasConfig:
     return config
 
 
+# Process-wide cached config for hot paths (see get_config()).
+_cached_config: AtlasConfig | None = None
+
+
+def get_config() -> AtlasConfig:
+    """Return the process-wide cached :class:`AtlasConfig`.
+
+    Loads the config once on first use and reuses it afterwards, so per-tick
+    and per-request code paths don't re-read and re-validate the TOML file.
+    Call :func:`reset_config_cache` (tests) to force a reload.
+    """
+    global _cached_config
+    if _cached_config is None:
+        _cached_config = load_config()
+    return _cached_config
+
+
+def reset_config_cache() -> None:
+    """Clear the cached config so the next :func:`get_config` reloads it."""
+    global _cached_config
+    _cached_config = None
+
+
 def _resolve_config_path(config_path: Path | None) -> Path:
     """Resolve the config path, honoring ``ATLAS_CONFIG`` when present.
 

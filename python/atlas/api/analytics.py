@@ -42,7 +42,7 @@ from atlas.api.state import (
     _upload_store,
 )
 from atlas.api.upload_store import validate_storage_id
-from atlas.utils.config import load_config
+from atlas.utils.config import get_config
 
 logger = structlog.get_logger(__name__)
 
@@ -220,7 +220,7 @@ def _run_startup_checks() -> dict[str, Any]:
             }
         )
 
-    providers = [load_config().vlm.provider, load_config().vlm.fallback_provider]
+    providers = [get_config().vlm.provider, get_config().vlm.fallback_provider]
     for provider in providers:
         token = str(provider or "").strip().lower()
         if not token:
@@ -687,7 +687,7 @@ def _aggregate_product_metrics() -> dict[str, Any]:
 
 def _provider_runtime_summary() -> dict[str, Any]:
     """Summarize the active VLM routing strategy for operator diagnostics."""
-    vlm = load_config().vlm
+    vlm = get_config().vlm
     chain = [vlm.provider]
     if vlm.fallback_provider and vlm.fallback_provider != vlm.provider:
         chain.append(vlm.fallback_provider)

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import structlog
 
-from atlas.utils.config import load_config
+from atlas.utils.config import get_config
 from atlas.vlm.inference import SemanticLabel, VLMConfig, VLMEngine
 from atlas.vlm.region_extractor import BoundingBox, RegionExtractor
 from atlas.world_model.label_store import LabelStore
@@ -26,7 +26,7 @@ logger = structlog.get_logger(__name__)
 
 def _build_runtime_vlm_config() -> VLMConfig:
     """Build a :class:`VLMConfig` from the active Atlas runtime config."""
-    vlm = load_config().vlm
+    vlm = get_config().vlm
     return VLMConfig(
         provider=vlm.provider,
         model_name=vlm.model_name,
@@ -41,7 +41,7 @@ def _build_runtime_vlm_config() -> VLMConfig:
 
 def _build_runtime_world_model_config() -> WorldModelConfig:
     """Build the agent loop config from the active Atlas runtime config."""
-    world_model = load_config().world_model
+    world_model = get_config().world_model
     return WorldModelConfig(
         assessment_interval_seconds=world_model.assessment_interval_seconds,
         max_concurrent_queries=world_model.max_concurrent_queries,
@@ -395,7 +395,7 @@ class WorldModelAgent:
             from atlas.utils.shared_mem import SharedMemReader  # type: ignore[attr-defined]
 
             if self._shared_mem_reader is None:
-                runtime_cfg = load_config()
+                runtime_cfg = get_config()
                 mmap_path = os.environ.get(
                     "ATLAS_MMAP_PATH",
                     os.environ.get("ATLAS_IPC_MMAP_PATH", runtime_cfg.ipc.mmap_path),

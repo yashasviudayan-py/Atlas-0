@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-from atlas.utils.config import load_config
+from atlas.utils.config import get_config
 from atlas.utils.video import ExtractedFrame, extract_frame_samples
 from atlas.vlm.inference import SemanticLabel
 from atlas.world_model.hazards import (
@@ -473,7 +473,7 @@ async def analyze_uploaded_video(
     max_frames: int = 6,
 ) -> UploadAnalysisResult:
     """Analyze a video upload by sampling frames and localizing tracked regions."""
-    upload_cfg = load_config().uploads
+    upload_cfg = get_config().uploads
     max_pixels = int(getattr(upload_cfg, "max_video_pixels", 0) or 0) or None
     frame_samples = extract_frame_samples(content, max_frames=max_frames, max_pixels=max_pixels)
     if not frame_samples:
@@ -506,7 +506,7 @@ async def analyze_frame_samples(
         inferred_type = str(source_content_type or "").lower()
         scan_kind = "image" if inferred_type.startswith("image/") else "video"
     audience_mode = normalize_audience_mode(audience_mode)
-    upload_cfg = load_config().uploads
+    upload_cfg = get_config().uploads
 
     max_image_pixels = int(getattr(upload_cfg, "max_image_pixels", _DEFAULT_MAX_IMAGE_PIXELS))
     decoded_frames = [
@@ -1281,7 +1281,7 @@ def _apply_scan_acceptance_policy(
     recommendations: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Convert scan-quality diagnostics into accepted/downgraded/rejected output."""
-    upload_cfg = load_config().uploads
+    upload_cfg = get_config().uploads
     metrics = scan_quality.get("metrics") or {}
     frame_count = int(metrics.get("frame_count", 0) or 0)
     motion_coverage = float(metrics.get("motion_coverage", 0.0) or 0.0)
