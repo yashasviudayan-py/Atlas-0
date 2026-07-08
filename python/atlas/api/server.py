@@ -27,6 +27,7 @@ from typing import Any
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -236,6 +237,10 @@ async def _add_production_headers(request: Request, call_next: Any) -> Response:
     ).inc()
     return response
 
+
+# Outermost: compress sizeable responses (the unbundled app shell is ~500KB
+# of HTML/JS; gzip cuts it to roughly a fifth for hosted/mobile visitors).
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 app.add_middleware(
     CORSMiddleware,
