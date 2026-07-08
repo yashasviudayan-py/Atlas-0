@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atlas-0-shell-v2';
+const CACHE_NAME = 'atlas-0-shell-v3';
 
 const STATIC_SHELL = [
   '/app/',
@@ -7,8 +7,6 @@ const STATIC_SHELL = [
   '/app/atlas-icon.svg',
   '/app/js/api.js',
   '/app/js/app.js',
-  '/app/js/intelligence.js',
-  '/app/js/overlay.js',
   '/app/js/product_playbooks.js',
   '/app/js/scene_viewer.js',
   '/app/js/upload.js',
@@ -61,28 +59,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (STATIC_SHELL.includes(url.pathname)) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
-  if (PUBLIC_METADATA.has(url.pathname)) {
+  // Shell assets are network-first so every deploy reaches returning
+  // visitors immediately; the cache is only an offline fallback.
+  if (STATIC_SHELL.includes(url.pathname) || PUBLIC_METADATA.has(url.pathname)) {
     event.respondWith(networkFirst(request));
   }
 });
-
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  if (cached) {
-    return cached;
-  }
-  const response = await fetch(request);
-  if (response.ok) {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.put(request, response.clone());
-  }
-  return response;
-}
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
