@@ -220,8 +220,18 @@ class VLMEngine:
 
     @property
     def ready_providers(self) -> list[str]:
-        """Names of providers that initialized successfully (may be empty)."""
-        return list(self._ready_providers)
+        """Names of providers that initialized and are currently reachable.
+
+        Providers that expose a live ``reachable`` attribute (e.g. Ollama,
+        which keeps retrying a local server) are filtered by it, so the list
+        reflects the current degraded/healthy state rather than init-time
+        success alone.
+        """
+        return [
+            name
+            for name, provider in self._providers
+            if name in self._ready_providers and getattr(provider, "reachable", True)
+        ]
 
     async def close(self) -> None:
         """Release resources held by the active provider."""
