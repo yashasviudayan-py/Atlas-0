@@ -278,6 +278,37 @@ app at `/app/`.
 `GET /health` is the readiness/liveness probe. No build command or start command
 overrides are needed.
 
+> [!IMPORTANT]
+> ATLAS-0 is a long-running stateful container (background workers, WebSocket,
+> on-disk job storage), so it needs a **container host** — Render, Railway,
+> Fly.io, or any VPS/VM. Serverless frontend platforms (**Vercel**, Netlify,
+> GitHub Pages) cannot run it: they have no persistent process, no writable
+> disk, and function time limits shorter than one analysis job.
+
+### Real VLM intelligence in one container
+
+`docker/Dockerfile.web` ships **without** a VLM — uploads fall back to
+heuristic labels with floor-level confidence. For a production demo with real
+model-backed findings, use the bundled image
+([`docker/Dockerfile.web-vlm`](docker/Dockerfile.web-vlm)): same app plus a
+local Ollama server with the `moondream` vision model **baked in** (no model
+download at runtime).
+
+```bash
+docker build -f docker/Dockerfile.web-vlm -t atlas0-web-vlm .
+docker run -p 8420:8420 --memory=4g atlas0-web-vlm
+```
+
+Sizing: ~4 GB image, give the container **≥ 4 GB RAM**; CPU inference adds
+roughly 10–60 s per upload depending on vCPU speed (the sample report is
+pre-warmed at startup so visitors never wait on it). If Ollama ever fails
+inside the container the app degrades to heuristics and `/health` reports a
+degraded-provider warning — the site stays up.
+
+Alternatively, keep the slim image and point it at a managed VLM: set
+`ATLAS_VLM_PROVIDER=openai` or `claude` plus the matching API key — no extra
+memory needed and labels are higher quality than moondream.
+
 ### Environment variables
 
 | Variable | Default | Purpose |
