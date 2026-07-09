@@ -1,3 +1,15 @@
+---
+title: ATLAS-0
+emoji: 🏠
+colorFrom: green
+colorTo: yellow
+sdk: docker
+app_port: 8420
+pinned: false
+license: mit
+short_description: Room walkthrough in, evidence-backed safety brief out
+---
+
 <div align="center">
 
 <img src="docs/assets/atlas0-logo.svg" alt="ATLAS-0 — Room Safety Brief" width="900" />
@@ -304,6 +316,13 @@ roughly 10–60 s per upload depending on vCPU speed (the sample report is
 pre-warmed at startup so visitors never wait on it). If Ollama ever fails
 inside the container the app degrades to heuristics and `/health` reports a
 degraded-provider warning — the site stays up.
+
+**Free hosting on Hugging Face Spaces:** the repo-root [`Dockerfile`](Dockerfile)
+mirrors the VLM image for HF Spaces (which only builds from the root), and the
+YAML block at the top of this README is the required Space metadata
+(`sdk: docker`, `app_port: 8420`). Create a Docker Space on free **CPU basic**
+hardware, add the repo as a remote, and push — the model bakes in during the
+Space build, so no runtime downloads.
 
 Alternatively, keep the slim image and point it at a managed VLM: set
 `ATLAS_VLM_PROVIDER=openai` or `claude` plus the matching API key — no extra
