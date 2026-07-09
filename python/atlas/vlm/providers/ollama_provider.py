@@ -52,6 +52,9 @@ class OllamaProvider:
         self._timeout = timeout_seconds
         self._client: OllamaClient | None = None
         self._ready = False
+        # Live reachability signal: True after the last successful contact
+        # with the Ollama server, False after a connection failure.
+        self.reachable = False
 
     async def initialize(self) -> None:
         """Connect to Ollama and verify the model is available.
@@ -72,7 +75,9 @@ class OllamaProvider:
                 logger.info("ollama_provider_pulling_model", model=self._model)
                 await self._client.pull_model(self._model)
             logger.info("ollama_provider_ready", model=self._model, host=self._host)
+            self.reachable = True
         except OllamaConnectionError:
+            self.reachable = False
             logger.warning(
                 "ollama_provider_unreachable",
                 host=self._host,
@@ -108,14 +113,17 @@ class OllamaProvider:
             return ""
 
         try:
-            return await self._client.generate(
+            response = await self._client.generate(
                 model=self._model,
                 prompt=prompt,
                 image_bytes=image_bytes,
             )
         except Exception as exc:
+            self.reachable = False
             logger.warning("ollama_provider_generate_failed", error=str(exc))
             return ""
+        self.reachable = True
+        return response
 
     async def close(self) -> None:
         """Close the underlying HTTP client."""

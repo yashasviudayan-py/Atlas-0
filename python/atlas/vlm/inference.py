@@ -173,6 +173,7 @@ class VLMEngine:
         self.config = config or VLMConfig()
         self._initialized = False
         self._providers: list[tuple[str, VLMProvider]] = []
+        self._ready_providers: list[str] = []
         logger.info(
             "vlm_engine_created",
             provider=self.config.provider,
@@ -189,6 +190,7 @@ class VLMEngine:
         initialization fails, so the rest of the system keeps running.
         """
         self._providers = []
+        self._ready_providers = []
         provider_names = [self.config.provider]
         if self.config.fallback_provider and self.config.fallback_provider != self.config.provider:
             provider_names.append(self.config.fallback_provider)
@@ -204,6 +206,8 @@ class VLMEngine:
                     error=str(exc),
                     note="Proceeding with degraded routing for this provider slot.",
                 )
+            else:
+                self._ready_providers.append(provider_name)
             self._providers.append((provider_name, provider))
 
         self._initialized = True
@@ -213,6 +217,21 @@ class VLMEngine:
             model=self.config.model_name,
             fallback_provider=self.config.fallback_provider,
         )
+
+    @property
+    def ready_providers(self) -> list[str]:
+        """Names of providers that initialized and are currently reachable.
+
+        Providers that expose a live ``reachable`` attribute (e.g. Ollama,
+        which keeps retrying a local server) are filtered by it, so the list
+        reflects the current degraded/healthy state rather than init-time
+        success alone.
+        """
+        return [
+            name
+            for name, provider in self._providers
+            if name in self._ready_providers and getattr(provider, "reachable", True)
+        ]
 
     async def close(self) -> None:
         """Release resources held by the active provider."""

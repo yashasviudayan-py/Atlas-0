@@ -1,3 +1,15 @@
+---
+title: ATLAS-0
+emoji: 🏠
+colorFrom: green
+colorTo: yellow
+sdk: docker
+app_port: 8420
+pinned: false
+license: mit
+short_description: Room walkthrough in, evidence-backed safety brief out
+---
+
 <div align="center">
 
 <img src="docs/assets/atlas0-logo.svg" alt="ATLAS-0 — Room Safety Brief" width="900" />
@@ -277,6 +289,44 @@ app at `/app/`.
 `docker/Dockerfile.web`. The container honors the platform-provided `$PORT`, and
 `GET /health` is the readiness/liveness probe. No build command or start command
 overrides are needed.
+
+> [!IMPORTANT]
+> ATLAS-0 is a long-running stateful container (background workers, WebSocket,
+> on-disk job storage), so it needs a **container host** — Render, Railway,
+> Fly.io, or any VPS/VM. Serverless frontend platforms (**Vercel**, Netlify,
+> GitHub Pages) cannot run it: they have no persistent process, no writable
+> disk, and function time limits shorter than one analysis job.
+
+### Real VLM intelligence in one container
+
+`docker/Dockerfile.web` ships **without** a VLM — uploads fall back to
+heuristic labels with floor-level confidence. For a production demo with real
+model-backed findings, use the bundled image
+([`docker/Dockerfile.web-vlm`](docker/Dockerfile.web-vlm)): same app plus a
+local Ollama server with the `moondream` vision model **baked in** (no model
+download at runtime).
+
+```bash
+docker build -f docker/Dockerfile.web-vlm -t atlas0-web-vlm .
+docker run -p 8420:8420 --memory=4g atlas0-web-vlm
+```
+
+Sizing: ~4 GB image, give the container **≥ 4 GB RAM**; CPU inference adds
+roughly 10–60 s per upload depending on vCPU speed (the sample report is
+pre-warmed at startup so visitors never wait on it). If Ollama ever fails
+inside the container the app degrades to heuristics and `/health` reports a
+degraded-provider warning — the site stays up.
+
+**Free hosting on Hugging Face Spaces:** the repo-root [`Dockerfile`](Dockerfile)
+mirrors the VLM image for HF Spaces (which only builds from the root), and the
+YAML block at the top of this README is the required Space metadata
+(`sdk: docker`, `app_port: 8420`). Create a Docker Space on free **CPU basic**
+hardware, add the repo as a remote, and push — the model bakes in during the
+Space build, so no runtime downloads.
+
+Alternatively, keep the slim image and point it at a managed VLM: set
+`ATLAS_VLM_PROVIDER=openai` or `claude` plus the matching API key — no extra
+memory needed and labels are higher quality than moondream.
 
 ### Environment variables
 
